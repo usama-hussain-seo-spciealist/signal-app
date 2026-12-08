@@ -31,13 +31,14 @@ import AVFoundation
   try await waitJS(h,"typeof vault!=='undefined' && vault && document.getElementById('authScreen') && !document.getElementById('authScreen').hidden")
   _ = try await js(h,"document.getElementById('registerName').value='Usama';document.getElementById('registerMobile').value='+923001119900';document.getElementById('registerPin').value='58271496';document.getElementById('confirmPin').value='58271496';document.getElementById('registerForm').requestSubmit();return true")
   try await waitJS(h,"!document.getElementById('appContent').hidden")
-  _ = try await js(h,"window.cameraResults=[];const receive=SignalCamera.onmessage;SignalCamera.onmessage=e=>{cameraResults.push(JSON.parse(e.data));receive(e);};window.cameraVisibility=[];document.addEventListener('visibilitychange',()=>cameraVisibility.push(document.visibilityState));document.getElementById('navScan').click();return true")
+  _ = try await js(h,"window.cameraResults=[];const receive=SignalCamera.onmessage;SignalCamera.onmessage=e=>{cameraResults.push(JSON.parse(e.data));receive(e);};window.cameraVisibility=[];document.addEventListener('visibilitychange',()=>cameraVisibility.push(document.visibilityState));view('send');return true")
   return h
  }
  private func close() {for w in windows {(w.rootViewController as? WalletController)?.lockForBackground();w.isHidden = true;w.rootViewController = nil};captures.forEach {$0.completeStop()};windows = [];captures = []}
- private func begin(_ h: WalletController) async throws -> ControlledCapture {
+ private func begin(_ h: WalletController,automatic: Bool = false) async throws -> ControlledCapture {
   let count = captures.count
-  _ = try await js(h,"if(document.getElementById('amountDialog').open)document.getElementById('amountDialog').close();document.getElementById('startCamera').click();return true")
+  let button = automatic ? "navScan" : "startCamera"
+  _ = try await js(h,"if(document.getElementById('amountDialog').open)document.getElementById('amountDialog').close();document.getElementById('\(button)').click();return true")
   try await until {self.captures.count > count}
   let c = try XCTUnwrap(captures.last)
   try await until {c.started > 0 || c.authorizeCallback != nil || c.stops > 0}
@@ -59,14 +60,14 @@ import AVFoundation
  }
  func testLegacyFullScreenReproducesVisibilityStopWithoutCameraHardware() async throws {
   defer {close()};let h = try await host(style:.fullScreen)
-  _ = try await begin(h)
+  _ = try await begin(h,automatic:true)
   try await until {h.presentedViewController == nil && (self.captures.last?.stops ?? 0) > 0}
   let evidence = try await js(h,"return JSON.stringify({events:cameraVisibility,results:cameraResults.length,status:document.getElementById('scanStatus').textContent})") as! String
   print("CAMERA_LEGACY_REPRO "+evidence)
   XCTAssertTrue(evidence.contains("hidden"),"Legacy fullScreen must reproduce the real WebKit hidden→stop path")
  }
  func testOverlayKeepsWebWalletVisibleAndDeliversDecodedAndroidAccount() async throws {
-  defer {close()};let h = try await host(),before = try await wallet(h),capture = try await begin(h)
+  defer {close()};let h = try await host(),before = try await wallet(h),capture = try await begin(h,automatic:true)
   XCTAssertNotNil(h.webView.window);XCTAssertEqual(h.presentedViewController?.modalPresentationStyle,.overFullScreen)
   try await equalJS(h,"return document.hidden",false)
   let raw = try decode("account-receiver");capture.onCode?(raw)

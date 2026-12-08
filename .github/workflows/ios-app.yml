@@ -43,9 +43,9 @@ jobs:
           set -o pipefail
           # Launch the production entry point BEFORE running injected hosted tests.
           # A still-running hosted test process can break XCTest background assertions.
-          xcodebuild -project native-ios/SignalPay.xcodeproj -scheme SignalPay -configuration Release -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -parallel-testing-enabled NO -only-testing:SignalPayLaunchTests -derivedDataPath "$RUNNER_TEMP/signalpay-ios-simulator" -resultBundlePath ios-dist/SignalPay-launch.xcresult CODE_SIGNING_ALLOWED=NO ENABLE_TESTABILITY=YES test | tee ios-dist/simulator-launch.log
+          xcodebuild -project native-ios/SignalPay.xcodeproj -scheme SignalPay -configuration Release -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -parallel-testing-enabled NO -only-testing:SignalPayLaunchTests -derivedDataPath "$RUNNER_TEMP/signalpay-ios-simulator" -resultBundlePath ios-dist/SignalPay-launch.xcresult CODE_SIGNING_ALLOWED=NO ENABLE_TESTABILITY=YES ONLY_ACTIVE_ARCH=YES test | tee ios-dist/simulator-launch.log
           xcrun xcresulttool export attachments --path ios-dist/SignalPay-launch.xcresult --output-path ios-dist/screenshots
-          xcodebuild -project native-ios/SignalPay.xcodeproj -scheme SignalPay -configuration Release -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -parallel-testing-enabled NO -only-testing:SignalPayTests -derivedDataPath "$RUNNER_TEMP/signalpay-ios-simulator" -resultBundlePath ios-dist/SignalPay-wallet.xcresult CODE_SIGNING_ALLOWED=NO ENABLE_TESTABILITY=YES test | tee ios-dist/simulator-wallet.log
+          xcodebuild -project native-ios/SignalPay.xcodeproj -scheme SignalPay -configuration Release -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -parallel-testing-enabled NO -only-testing:SignalPayTests -derivedDataPath "$RUNNER_TEMP/signalpay-ios-simulator" -resultBundlePath ios-dist/SignalPay-wallet.xcresult CODE_SIGNING_ALLOWED=NO ENABLE_TESTABILITY=YES ONLY_ACTIVE_ARCH=YES test | tee ios-dist/simulator-wallet.log
           python3 scripts/verify-ios-resources.py --app "$RUNNER_TEMP/signalpay-ios-simulator/Build/Products/Release-iphonesimulator/SignalPay.app" --source-root . --report ios-dist/simulator-resources.json
       - name: Build unprovisioned arm64 iPhone signing package
         run: |
