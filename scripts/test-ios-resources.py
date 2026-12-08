@@ -14,7 +14,7 @@ class PackagingTests(unittest.TestCase):
   entries=[{'path':p.name,'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in self.www.iterdir()]
   (self.www/'bundle-manifest.json').write_text(json.dumps({'format':'signalpay-bundled-assets','v':1,'files':entries}))
   (self.app/'SignalPay').write_bytes(b'fixture executable')
-  (self.app/'Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier':'com.signalpay.demo.ios','CFBundleShortVersionString':'3.4.1','CFBundleVersion':'341','CFBundleExecutable':'SignalPay','NSCameraUsageDescription':'camera','NSBluetoothAlwaysUsageDescription':'Bluetooth'}))
+  (self.app/'Info.plist').write_bytes(plistlib.dumps({'CFBundleIdentifier':'com.signalpay.demo.ios','CFBundleShortVersionString':'3.4.2','CFBundleVersion':'342','CFBundleExecutable':'SignalPay','NSCameraUsageDescription':'camera','NSBluetoothAlwaysUsageDescription':'Bluetooth'}))
  def package(self):
   ipa=Path(self.temp.name)/'test.ipa'
   with zipfile.ZipFile(ipa,'w') as z:

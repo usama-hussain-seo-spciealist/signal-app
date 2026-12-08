@@ -8,12 +8,19 @@ final class WalletController: UIViewController, WKScriptMessageHandler, WKNaviga
  private var transport: CoreBluetoothTransport?
  private var camera: CameraScanner?
  private var cameraRequest: String?
+ private var pendingCameraRequest: String?
+ private var cameraClosing = false,cameraPresenting = false
+ private var pendingCameraClose: (() -> Void)?
+ private let cameraFactory: () -> CameraScanner
+ private let cameraStyle: UIModalPresentationStyle
  private var cover: UIView?
  private var backgrounded = false
  private let speech = AVSpeechSynthesizer()
  private let dataStore: WKWebsiteDataStore
  private let scriptNames = ["SignalNearby","SignalCamera","SignalQR","SignalSoundbox"]
- init(dataStore: WKWebsiteDataStore = .default()) { self.dataStore = dataStore; super.init(nibName:nil,bundle:nil) }
+ init(dataStore: WKWebsiteDataStore = .default(),cameraFactory: @escaping () -> CameraScanner = {CameraScanner()},cameraStyle: UIModalPresentationStyle = .overFullScreen) {
+  self.dataStore = dataStore;self.cameraFactory = cameraFactory;self.cameraStyle = cameraStyle;super.init(nibName:nil,bundle:nil)
+ }
  required init?(coder: NSCoder) { fatalError("init(coder:) unsupported") }
  override func viewDidLoad() {
   super.viewDidLoad(); view.backgroundColor = .systemBackground
@@ -96,13 +103,44 @@ final class WalletController: UIViewController, WKScriptMessageHandler, WKNaviga
   } catch { transport?.stop(); send("SignalNearby",["type":"error","detail":"Bluetooth not ready or interrupted. Allow Bluetooth, keep both apps open, and retry the same saved transaction. No unverified success was recorded."]) }
  }
  private func scan(_ command: [String:Any]) {
-  if command["action"] as? String == "stop" { camera?.stop(); if let controller = camera { controller.dismiss(animated:false) }; camera = nil; cameraRequest = nil; return }
-  guard command["action"] as? String == "scan",let request = command["requestId"] as? String,request.count < 64,camera == nil,presentedViewController == nil else { return }
-  let scanner = CameraScanner(); camera = scanner; cameraRequest = request; scanner.modalPresentationStyle = .fullScreen
+  if command["action"] as? String == "stop" {pendingCameraRequest = nil;closeCamera();return}
+  guard command["action"] as? String == "scan",let request = command["requestId"] as? String,!request.isEmpty,request.count < 64 else {return}
+  if cameraClosing || camera != nil {pendingCameraRequest = request;closeCamera();return}
+  openCamera(request)
+ }
+ private func openCamera(_ request: String) {
+  guard !backgrounded else {return}
+  guard presentedViewController == nil else {send("SignalCamera",["requestId":request,"type":"error","error":"Close the open sheet, then retry scanning."]);return}
+  let scanner = cameraFactory();camera = scanner;cameraRequest = request;scanner.modalPresentationStyle = cameraStyle
+  // .fullScreen removes the WKWebView from its window. document.hidden then calls
+  // stopCamera(), which cancels this very scan. An opaque overlay keeps it attached.
   scanner.onResult = { [weak self,weak scanner] raw,error in
-   guard let self, self.cameraRequest == request else { return }; self.camera = nil; self.cameraRequest = nil
-   scanner?.dismiss(animated:true) { self.send("SignalCamera",["requestId":request,"type":raw == nil ? (error == nil ? "cancelled" : "error") : "result","raw":raw ?? "","error":error ?? ""]) }
-  }; present(scanner,animated:true)
+   guard let self,let scanner,self.camera === scanner,self.cameraRequest == request,!self.cameraClosing else {return}
+   self.closeCamera(event:["requestId":request,"type":raw == nil ? (error == nil ? "cancelled" : "error") : "result","raw":raw ?? "","error":error ?? ""])
+  }
+  cameraPresenting = true
+  present(scanner,animated:true) { [weak self] in
+   guard let self else {return};self.cameraPresenting = false
+   let close = self.pendingCameraClose;self.pendingCameraClose = nil;close?()
+  }
+ }
+ private func closeCamera(event: [String:Any]? = nil) {
+  guard let scanner = camera,!cameraClosing else {return}
+  cameraClosing = true;cameraRequest = nil
+  scanner.stop { [weak self,weak scanner] in
+   guard let self,let scanner else {return}
+   let dismiss = { [weak self,weak scanner] in
+    guard let self,let scanner else {return}
+    scanner.dismiss(animated:false) { [weak self] in
+     guard let self else {return}
+     if self.camera === scanner {self.camera = nil}
+     self.cameraClosing = false
+     if let event,!self.backgrounded,self.pendingCameraRequest == nil {self.send("SignalCamera",event)}
+     if let next = self.pendingCameraRequest {self.pendingCameraRequest = nil;self.openCamera(next)}
+    }
+   }
+   if self.cameraPresenting {self.pendingCameraClose = dismiss} else {dismiss()}
+  }
  }
  private func share(_ command: [String:Any]) {
   guard presentedViewController == nil,let action = command["action"] as? String else { return }
@@ -121,11 +159,11 @@ final class WalletController: UIViewController, WKScriptMessageHandler, WKNaviga
   let utterance = AVSpeechUtterance(string:"\(prefix) \(Double(cents)/100) Pakistani rupees. This is a simulation."); utterance.voice = AVSpeechSynthesisVoice(language:"en-PK") ?? AVSpeechSynthesisVoice(language:"en-GB"); speech.speak(utterance)
  }
  func coverForPrivacy() { if cover != nil { return }; let container: UIView = view.window ?? view; let shield = UIView(frame:container.bounds); shield.backgroundColor = .systemBackground; shield.autoresizingMask = [.flexibleWidth,.flexibleHeight]; container.addSubview(shield); cover = shield }
- func lockForBackground() { backgrounded = true; transport?.stop(); camera?.stop(); camera?.dismiss(animated:false); camera = nil; cameraRequest = nil; speech.stopSpeaking(at:.immediate); lockWebWallet() }
+ func lockForBackground() {backgrounded = true;transport?.stop();pendingCameraRequest = nil;closeCamera();speech.stopSpeaking(at:.immediate);lockWebWallet()}
  private func lockWebWallet(_ completion: (() -> Void)? = nil) { webView.evaluateJavaScript("window.dispatchEvent(new Event('signalpay-native-lock'))") {_,_ in completion?()} }
  func becameActive() { if backgrounded { lockWebWallet { [weak self] in self?.backgrounded = false; self?.cover?.removeFromSuperview(); self?.cover = nil } } else { cover?.removeFromSuperview(); cover = nil } }
  private func showError(_ message: String) { let alert = UIAlertController(title:"SignalPay Demo",message:message,preferredStyle:.alert); alert.addAction(UIAlertAction(title:"OK",style:.default)); present(alert,animated:true) }
- deinit { transport?.stop(); camera?.stop(); for name in scriptNames { webView?.configuration.userContentController.removeScriptMessageHandler(forName:name) } }
+ deinit {transport?.stop();camera?.stop();for name in scriptNames {webView?.configuration.userContentController.removeScriptMessageHandler(forName:name)}}
 }
 private final class WeakMessages: NSObject, WKScriptMessageHandler {
  weak var target: WalletController?

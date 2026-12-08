@@ -1,6 +1,11 @@
 name: Android APK
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a new version only when Android code/version changes; false runs emulator regressions only
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -132,6 +137,7 @@ jobs:
             android/app/build/outputs/androidTest-results/
           if-no-files-found: warn
       - name: Require successful browser verification before release
+        if: github.event_name == 'push' || inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -146,6 +152,7 @@ jobs:
           echo 'Browser verification is still unavailable; release blocked.'
           exit 1
       - name: Publish verified APK to GitHub Releases
+        if: github.event_name == 'push' || inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

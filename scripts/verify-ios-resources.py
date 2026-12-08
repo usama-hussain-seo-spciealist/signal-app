@@ -28,12 +28,12 @@ class References(HTMLParser):
    value=attrs.get('href' if tag=='link' else 'src')
    if value:self.paths.append(value)
 
-def verify_app(app, source=None, expected_version='3.4.1'):
+def verify_app(app, source=None, expected_version='3.4.2'):
  app=Path(app);www=app/'www'
  info=plistlib.loads((app/'Info.plist').read_bytes())
  assert info['CFBundleIdentifier']=='com.signalpay.demo.ios','Bundle identity changed'
  assert info['CFBundleShortVersionString']==expected_version,'Unexpected native version'
- assert info['CFBundleVersion']=='341','Unexpected build number'
+ assert info['CFBundleVersion']=='342','Unexpected build number'
  assert (app/info['CFBundleExecutable']).is_file(),'Missing native executable'
  assert not (app/'embedded.mobileprovision').exists(),'Expected unsigned signing package'
  for key in ('NSCameraUsageDescription','NSBluetoothAlwaysUsageDescription'):

@@ -7,11 +7,11 @@ on:
 permissions:
   contents: read
 env:
-  IOS_VERSION: 3.4.1
+  IOS_VERSION: 3.4.2
 jobs:
   build-simulator-test:
-    runs-on: macos-15
-    timeout-minutes: 35
+    runs-on: macos-26
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Bundle existing wallet for offline iOS launch
@@ -106,4 +106,4 @@ jobs:
         run: |
           gh run download "$GITHUB_RUN_ID" --name SignalPay-iOS-test-build --dir ios-download
           node scripts/ios-release-notes.cjs > ios-download/release-notes.md
-          gh release create "ios-v$IOS_VERSION" "ios-download/SignalPay-demo-ios-$IOS_VERSION-unsigned.ipa" ios-download/SHA256SUMS-iOS.txt ios-download/SIGNING-REQUIRED.txt ios-download/device-platform.txt ios-download/architectures.txt ios-download/ipa-resources.json ios-download/simulator-resources.json --target "$GITHUB_SHA" --title "SignalPay iOS $IOS_VERSION — bundled-file launch fix, signing required" --notes-file ios-download/release-notes.md --prerelease --latest=false
+          gh release create "ios-v$IOS_VERSION" "ios-download/SignalPay-demo-ios-$IOS_VERSION-unsigned.ipa" ios-download/SHA256SUMS-iOS.txt ios-download/SIGNING-REQUIRED.txt ios-download/device-platform.txt ios-download/architectures.txt ios-download/ipa-resources.json ios-download/simulator-resources.json --target "$GITHUB_SHA" --title "SignalPay iOS $IOS_VERSION — native camera lifecycle fix, signing required" --notes-file ios-download/release-notes.md --prerelease --latest=false
