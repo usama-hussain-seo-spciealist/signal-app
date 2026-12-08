@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "nativeVersion": "3.4.2",
+  "build": "342",
+  "bundleIdentifier": "com.signalpay.demo.ios",
+  "assetsVerified": 40,
+  "sourceFilesMatched": 40,
+  "localReferencesVerified": 31,
+  "physicalDeviceLaunch": "UNVERIFIED",
+  "physicalBluetooth": "OPEN / UNVERIFIED",
+  "ipaBytes": 456946,
+  "ipaSha256": "f0f04e4071344d46ba0b5fe49701f7f0f27a2f10c6378ad0807fcc11dfe02c97",
+  "extractedIpaVerified": true,
+  "minimumOSVersion": "15.0",
+  "architecture": "arm64",
+  "machOPlatform": "iPhoneOS",
+  "changedWebFilesVersus341": [
+    "install.html"
+  ],
+  "accountPinQrPaymentBluetoothJavaScriptByteIdentical": true,
+  "sourceCommit": "7564a777406d5e3b98132c8ed8b9975387d1e00a"
+}

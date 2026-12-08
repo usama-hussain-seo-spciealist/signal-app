@@ -1,0 +1,139 @@
+{
+  "format": "signalpay-ios-camera-acceptance",
+  "version": "3.4.2",
+  "build": 342,
+  "sourceCommit": "7564a777406d5e3b98132c8ed8b9975387d1e00a",
+  "cameraFixCommit": "0be807b7d2fe204d8d3f6c2ae42d88dcfdbff998",
+  "rootCause": {
+    "reproducedOnSimulator": true,
+    "legacyPresentation": "fullScreen",
+    "evidence": {
+      "events": [
+        "hidden",
+        "visible"
+      ],
+      "results": 0,
+      "status": "Opening native iPhone camera. Allow camera access if prompted."
+    },
+    "explanation": "Full-screen native presentation removes WKWebView from its window; its real visibilitychange handler calls camera.stop and cancels the scan before decoded data is delivered.",
+    "deviceCrashLogAvailable": false
+  },
+  "fix": {
+    "presentation": "opaque overFullScreen",
+    "capture": "AVFoundation configuration/metadata/start/stop/runtime recovery on one serial queue",
+    "completion": "Deliver one result after capture stop and UIKit dismissal; retain scanner until cleanup; newest reopen request is queued",
+    "permission": "Ignore permission grants after cancellation; report access/runtime failures"
+  },
+  "native": {
+    "run": "https://github.com/usama-hussain-seo-spciealist/signal-app/actions/runs/48015812503",
+    "simulator": "iPhone 17 Pro / iOS 26.5 / Xcode 26.6",
+    "configuration": "Release",
+    "cleanLaunchTestsPassed": 1,
+    "hostedWalletTestsPassed": 7,
+    "cameraTestsPassed": 6,
+    "totalPassed": 14,
+    "failed": 0,
+    "cameraCases": [
+      "testInterruptionStatusAndBackgroundNeverDeliverStaleQR",
+      "testLegacyFullScreenReproducesVisibilityStopWithoutCameraHardware",
+      "testOverlayKeepsWebWalletVisibleAndDeliversDecodedAndroidAccount",
+      "testPermissionDeniedAndLateGrantDoNotRestartCancelledScanner",
+      "testRepeatedScansReopenAndDuplicateFramesDeliverOnceWithoutNetwork",
+      "testStopCompletesBeforeDeliveryAndRapidReopenUsesLastRequest"
+    ],
+    "qualification": "Real UIKit/WKWebView, real CoreImage decoding of PNG QR fixtures; injected fake capture hardware. No actual camera sensor, radio or airplane-mode proof.",
+    "qrFixtures": [
+      "test-qrs/account-receiver.png",
+      "test-qrs/account-sender.png",
+      "test-qrs/simple.png"
+    ],
+    "checks": [
+      "Exact account QR fixture data reaches decodedData and amount dialog",
+      "Six scan/reopen cycles; duplicate frames deliver once",
+      "Permission denied, late grant after cancel, rapid reopen",
+      "Result withheld until capture stop completion",
+      "Background lock discards stale results",
+      "Scanning alone leaves wallet balances/history unchanged"
+    ],
+    "offline": "Remote page fetches rejected; zero remote fetch attempts. Physical Wi-Fi/mobile-data-off test unverified."
+  },
+  "browser": {
+    "run": "https://github.com/usama-hussain-seo-spciealist/signal-app/actions/runs/48015820631",
+    "nodePassed": 54,
+    "chromiumAndWebkitPassed": 51,
+    "skipped": 5,
+    "skipExplanation": "Four duplicate WebKit matrix entries: their tests already launch both engines in the Chromium project. One WebKit offline cold-reopen test remains skipped/unverified.",
+    "crossPlatformPayment": "In-memory native bridge simulation passes both directions online/offline, one sender account scan, automatic signed ACK, matching IDs/balances, lost ACK retry/duplicate prevention. This is not a Bluetooth radio test."
+  },
+  "android": {
+    "run": "https://github.com/usama-hussain-seo-spciealist/signal-app/actions/runs/48012550142",
+    "sourceCommit": "0be807b7d2fe204d8d3f6c2ae42d88dcfdbff998",
+    "emulator": "Android 11 API 30",
+    "testsPassed": 12,
+    "failed": 0,
+    "signedBuildPassed": true,
+    "certificateSha256": "7f3d505f4f162db9e850be43f07256360237a6c5690c2de3585b443862048be6",
+    "publishedVersion": "3.4.0",
+    "newApkRequired": false,
+    "explanation": "Android app and shared runtime sources are unchanged by this iOS-only patch; existing public APK was separately downloaded and checksum verified."
+  },
+  "otherTests": {
+    "swiftFramingAndAssetsPassed": 8,
+    "packagingPassed": 6
+  },
+  "preservation": {
+    "bundleIdentifier": "com.signalpay.demo.ios",
+    "persistentOrigin": "http://127.0.0.1:18743/signal-app/index.html",
+    "accountPinQrLedgerBluetoothCodeUnchanged": true,
+    "migrationRequired": false,
+    "installation": "Update existing native app in place with the same Apple Account/signing identity through Windows AltServer and AltStore Classic. Do not uninstall, deactivate or clear app data."
+  },
+  "physical": {
+    "iPhoneToAndroid": "OPEN / UNVERIFIED for 3.4.2",
+    "iPhoneToiPhone": "UNVERIFIED",
+    "androidToAndroid": "User reported working before patch; not physically retested here",
+    "androidToiPhone": "User reported working before patch; not physically retested here",
+    "testDevice": "User reports iPhone 11 Pro / iOS 27.0.1; this OS version was not independently inspected",
+    "requiredChecks": [
+      "Keep original account ID, PIN, QR, history and balance after in-place update",
+      "Scan Adil Android Receive QR five times with cancel/reopen and verify exact recipient details",
+      "Disable Wi-Fi and cellular/mobile data on both phones; leave Bluetooth enabled; keep both native apps foreground",
+      "Only sender scans receiver QR; send PKR100 demo, receiver reviews/accepts",
+      "Verify signed ACK, matching transaction ID, receipts and balances on both devices",
+      "Interrupt delivery: missing/unverified ACK remains Pending; retry same saved ID without duplicate debit/credit",
+      "Repeat Android sender to iPhone receiver regression"
+    ]
+  },
+  "limitations": [
+    "Unsigned arm64 iPhoneOS IPA requires Apple/AltStore signing",
+    "Minimum iOS 15.0; current automated native run covers one simulator configuration",
+    "AVFoundation sensor performance/permission prompts and physical Bluetooth interoperability remain unverified",
+    "No OTP/backend account directory or cloud sync; QR name is not verified real-world identity",
+    "Demo local ledger only; no bank settlement, real funds or Soundbox hardware"
+  ],
+  "ipa": {
+    "passed": true,
+    "nativeVersion": "3.4.2",
+    "build": "342",
+    "bundleIdentifier": "com.signalpay.demo.ios",
+    "assetsVerified": 40,
+    "sourceFilesMatched": 40,
+    "localReferencesVerified": 31,
+    "physicalDeviceLaunch": "UNVERIFIED",
+    "physicalBluetooth": "OPEN / UNVERIFIED",
+    "ipaBytes": 456946,
+    "ipaSha256": "f0f04e4071344d46ba0b5fe49701f7f0f27a2f10c6378ad0807fcc11dfe02c97",
+    "extractedIpaVerified": true,
+    "minimumOSVersion": "15.0",
+    "architecture": "arm64",
+    "machOPlatform": "iPhoneOS",
+    "changedWebFilesVersus341": [
+      "install.html"
+    ],
+    "accountPinQrPaymentBluetoothJavaScriptByteIdentical": true,
+    "sourceCommit": "7564a777406d5e3b98132c8ed8b9975387d1e00a",
+    "url": "https://github.com/usama-hussain-seo-spciealist/signal-app/releases/download/ios-v3.4.2/SignalPay-demo-ios-3.4.2-unsigned.ipa",
+    "publicDownloadHTTP": 200,
+    "appleDeviceSigningRequired": true
+  }
+}
